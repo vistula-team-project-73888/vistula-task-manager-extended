@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vistula Task Manager Extended</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Task Manager Extended</h1>
+        <p class="subtitle">Relational Task & Category Management (Student ID: 73888)</p>
+      </div>
+      <a href="statistics.html" class="nav-btn">View Statistics →</a>
+    </header>
+
+    <section class="card">
+      <h2>Add New Category</h2>
+      <form id="categoryForm" class="inline-form">
+        <input type="text" id="categoryName" placeholder="e.g., Fitness, Exams..." required />
+        <button type="submit">Add Category</button>
+      </form>
+      <div id="categoryList" class="category-pills"></div>
+    </section>
+
+    <section class="card">
+      <h2>Create New Task</h2>
+      <form id="taskForm" class="stack-form">
+        <input type="text" id="taskTitle" placeholder="Task title (required)" required />
+        <input type="text" id="taskDescription" placeholder="Description (optional)" />
+        <select id="taskCategory" required>
+          <option value="">-- Select Category --</option>
+        </select>
+        <button type="submit">Add Task</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="filter-bar">
+        <h2>Tasks</h2>
+        <div class="filters">
+          <select id="filterCategory">
+            <option value="all">All Categories</option>
+          </select>
+          <select id="filterStatus">
+            <option value="all">All Statuses</option>
+            <option value="false">Incomplete</option>
+            <option value="true">Completed</option>
+          </select>
+        </div>
+      </div>
+
+      <ul id="taskList" class="task-list"></ul>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
