@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Statistics - Vistula Task Manager</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Task Statistics</h1>
+        <p class="subtitle">Completion & Category Breakdown (Student ID: 73888)</p>
+      </div>
+      <a href="index.html" class="nav-btn">← Back to Tasks</a>
+    </header>
+
+    <section class="card">
+      <h2>Overview</h2>
+      <div id="summaryStats" class="category-pills">Loading...</div>
+    </section>
+
+    <section class="card">
+      <h2>Tasks by Category</h2>
+      <ul id="categoryBreakdown" class="task-list"></ul>
+    </section>
+  </div>
+
+  <script>
+    async function loadStats() {
+      const res = await fetch(`config.json?t=${Date.now()}`);
+      const config = await res.json();
+      const db = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+
+      const { data: categories } = await db.from("categories").select("*").order("id");
+      const { data: tasks } = await db.from("tasks").select("*");
+
+      const total = tasks.length;
+      const completed = tasks.filter(t => t.completed).length;
+      const incomplete = total - completed;
+      const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+      document.getElementById("summaryStats").innerHTML = `
+        <span class="pill">Total Tasks: ${total}</span>
+        <span class="pill">Completed: ${completed}</span>
+        <span class="pill">Incomplete: ${incomplete}</span>
+        <span class="pill">Completion Rate: ${rate}%</span>
+      `;
+
+      const list = document.getElementById("categoryBreakdown");
+      list.innerHTML = "";
+      categories.forEach(cat => {
+        const catTasks = tasks.filter(t => t.category_id === cat.id);
+        const catDone = catTasks.filter(t => t.completed).length;
+        const li = document.createElement("li");
+        li.className = "task-item";
+        li.innerHTML = `
+          <span class="task-title">${cat.name}</span>
+          <span class="badge">${catDone} / ${catTasks.length} completed</span>
+        `;
+        list.appendChild(li);
+      });
+    }
+    loadStats();
+  </script>
+</body>
+</html>
