@@ -1,69 +1,93 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Task Statistics - Vistula Task Manager</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task Statistics</title>
+  <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+    .stat-box { border: 1px solid rgba(128,128,128,.35); border-radius: 8px; padding: 14px; text-align: center; }
+    .stat-box .num { font-size: 2rem; font-weight: 700; }
+    .bar { height: 10px; border-radius: 5px; background: rgba(128,128,128,.25); overflow: hidden; margin-top: 6px; }
+    .bar > span { display: block; height: 100%; background: #2ecc71; }
+    .cat-row { margin: 14px 0; }
+    .cat-row .meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>Task Statistics</h1>
-        <p class="subtitle">Completion & Category Breakdown (Student ID: 73888)</p>
-      </div>
-      <a href="index.html" class="nav-btn">← Back to Tasks</a>
-    </header>
+<div class="container">
+  <header class="card">
+    <h1>Task Statistics</h1>
+    <a class="nav-btn" href="index.html">← Back to Tasks</a>
+  </header>
 
-    <section class="card">
-      <h2>Overview</h2>
-      <div id="summaryStats" class="category-pills">Loading...</div>
-    </section>
+  <div id="message" role="status"></div>
 
-    <section class="card">
-      <h2>Tasks by Category</h2>
-      <ul id="categoryBreakdown" class="task-list"></ul>
-    </section>
-  </div>
+  <section class="card">
+    <h2>Overview</h2>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="num" id="s-total">–</div>Total tasks</div>
+      <div class="stat-box"><div class="num" id="s-done">–</div>Completed</div>
+      <div class="stat-box"><div class="num" id="s-open">–</div>Incomplete</div>
+      <div class="stat-box"><div class="num" id="s-pct">–</div>Completion</div>
+    </div>
+    <div class="bar"><span id="s-bar" style="width:0%"></span></div>
+  </section>
 
-  <script>
-    async function loadStats() {
-      const res = await fetch(`config.json?t=${Date.now()}`);
-      const config = await res.json();
-      const db = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+  <section class="card">
+    <h2>By Category</h2>
+    <div id="by-category"></div>
+  </section>
+</div>
 
-      const { data: categories } = await db.from("categories").select("*").order("id");
-      const { data: tasks } = await db.from("tasks").select("*");
+<script>
+  const db = supabase.createClient(
+    "https://ijmfcayjqyfmzkulvnvq.supabase.co",
+    "sb_publishable_pOkfxO7H9iTJsbNTtTWtSw_ZOywFyoa"
+  );
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[c]));
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 
-      const total = tasks.length;
-      const completed = tasks.filter(t => t.completed).length;
-      const incomplete = total - completed;
-      const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
-
-      document.getElementById("summaryStats").innerHTML = `
-        <span class="pill">Total Tasks: ${total}</span>
-        <span class="pill">Completed: ${completed}</span>
-        <span class="pill">Incomplete: ${incomplete}</span>
-        <span class="pill">Completion Rate: ${rate}%</span>
-      `;
-
-      const list = document.getElementById("categoryBreakdown");
-      list.innerHTML = "";
-      categories.forEach(cat => {
-        const catTasks = tasks.filter(t => t.category_id === cat.id);
-        const catDone = catTasks.filter(t => t.completed).length;
-        const li = document.createElement("li");
-        li.className = "task-item";
-        li.innerHTML = `
-          <span class="task-title">${cat.name}</span>
-          <span class="badge">${catDone} / ${catTasks.length} completed</span>
-        `;
-        list.appendChild(li);
-      });
+  async function load() {
+    const [c, t] = await Promise.all([
+      db.from("categories").select("id,name").order("name"),
+      db.from("tasks").select("id,completed,category_id"),
+    ]);
+    if (c.error || t.error) {
+      const m = document.getElementById("message");
+      m.textContent = "Failed to load data: " + (c.error || t.error).message;
+      m.style.color = "#c0392b";
+      return;
     }
-    loadStats();
-  </script>
+    const tasks = t.data;
+    const total = tasks.length;
+    const done = tasks.filter((x) => x.completed).length;
+
+    document.getElementById("s-total").textContent = total;
+    document.getElementById("s-done").textContent = done;
+    document.getElementById("s-open").textContent = total - done;
+    document.getElementById("s-pct").textContent = pct(done, total) + "%";
+    document.getElementById("s-bar").style.width = pct(done, total) + "%";
+
+    const groups = c.data.map((cat) => ({ name: cat.name, list: tasks.filter((x) => x.category_id === cat.id) }));
+    groups.push({ name: "Uncategorized", list: tasks.filter((x) => x.category_id === null) });
+
+    document.getElementById("by-category").innerHTML = groups
+      .filter((g) => g.list.length || g.name !== "Uncategorized")
+      .map((g) => {
+        const d = g.list.filter((x) => x.completed).length;
+        const p = pct(d, g.list.length);
+        return `<div class="cat-row">
+          <div class="meta"><strong>${esc(g.name)}</strong>
+            <span>${g.list.length} total · ${d} done · ${g.list.length - d} open · ${p}%</span></div>
+          <div class="bar"><span style="width:${p}%"></span></div>
+        </div>`;
+      }).join("") || "<em>No data yet.</em>";
+  }
+  load();
+</script>
 </body>
 </html>
