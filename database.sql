@@ -1,0 +1,30 @@
+CREATE TABLE categories (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name TEXT NOT NULL
+);
+
+CREATE TABLE tasks (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT,
+  completed BOOLEAN NOT NULL DEFAULT FALSE,
+  category_id BIGINT REFERENCES categories(id) ON DELETE SET NULL
+);
+
+INSERT INTO categories (name) VALUES
+  ('University'),
+  ('Work'),
+  ('Personal');
+
+ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow public access to categories"
+  ON categories FOR ALL
+  USING (true)
+  WITH CHECK (true);
+
+CREATE POLICY "Allow public access to tasks"
+  ON tasks FOR ALL
+  USING (true)
+  WITH CHECK (true);
