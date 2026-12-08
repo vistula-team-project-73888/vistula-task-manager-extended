@@ -52,9 +52,7 @@
 
 <script>
   const SUPABASE_URL = "https://ijmfcayjqyfmzkulvnvq.supabase.co";
-  // Publishable key (safe for the browser). If it ever fails, swap in the legacy anon JWT.
-  const SUPABASE_KEY = "sb_publishable_pOkfxO7H9iTJsbNTtTWtSw_ZOywFyoa";
-  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqbWZjYXlqcXlmbXprdWx2bnZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NDY1ODcsImV4cCI6MjExMjMyMjU4N30.ghQ7jSu10D4qOpLICx8T0nMwWIUvFR3IuAb7GPkOGGw";  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   let categories = [];
   let tasks = [];
