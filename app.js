@@ -101,8 +101,11 @@ function renderTasks(tasks) {
   const taskList = document.getElementById("taskList");
   taskList.innerHTML = "";
 
-  if (tasks.length === 0) {
-    taskList.innerHTML = `<li class="task-item">No tasks found for the selected filters.</li>`;
+  if (!Array.isArray(tasks) || tasks.length === 0) {
+    const emptyLi = document.createElement("li");
+    emptyLi.className = "task-item";
+    emptyLi.textContent = "No tasks found for the selected filters.";
+    taskList.appendChild(emptyLi);
     return;
   }
 
@@ -110,35 +113,67 @@ function renderTasks(tasks) {
     const li = document.createElement("li");
     li.className = `task-item ${task.completed ? "completed" : ""}`;
 
-    const categoryName = task.categories ? task.categories.name : "Uncategorized";
+    const infoDiv = document.createElement("div");
+    infoDiv.className = "task-info";
 
-    const categoryOptions = allCategories.map(cat =>
-      `<option value="${cat.id}" ${cat.id === task.category_id ? "selected" : ""}>${cat.name}</option>`
-    ).join("");
+    const headerDiv = document.createElement("div");
+    headerDiv.className = "task-header";
 
-    li.innerHTML = `
-      <div class="task-info">
-        <div class="task-header">
-          <span class="task-title">${escapeHtml(task.title)}</span>
-          <span class="badge">${escapeHtml(categoryName)}</span>
-        </div>
-        ${task.description ? `<p class="task-desc">${escapeHtml(task.description)}</p>` : ""}
-      </div>
-      <div class="task-actions">
-        <select aria-label="Change category" onchange="changeTaskCategory(${task.id}, this.value)">
-          ${categoryOptions}
-        </select>
-        <button class="btn-toggle" onclick="toggleTask(${task.id}, ${!task.completed})">
-          ${task.completed ? "Undo" : "Complete"}
-        </button>
-        <button class="btn-edit" onclick="editTask(${task.id}, '${escapeAttr(task.title)}', '${escapeAttr(task.description || "")}')">
-          Edit
-        </button>
-        <button class="btn-delete" onclick="deleteTask(${task.id})">
-          Delete
-        </button>
-      </div>
-    `;
+    const titleSpan = document.createElement("span");
+    titleSpan.className = "task-title";
+    titleSpan.textContent = task.title;
+
+    const badgeSpan = document.createElement("span");
+    badgeSpan.className = "badge";
+    badgeSpan.textContent = task.categories ? task.categories.name : "Uncategorized";
+
+    headerDiv.appendChild(titleSpan);
+    headerDiv.appendChild(badgeSpan);
+    infoDiv.appendChild(headerDiv);
+
+    if (task.description) {
+      const descP = document.createElement("p");
+      descP.className = "task-desc";
+      descP.textContent = task.description;
+      infoDiv.appendChild(descP);
+    }
+
+    const actionsDiv = document.createElement("div");
+    actionsDiv.className = "task-actions";
+
+    const catSelect = document.createElement("select");
+    catSelect.setAttribute("aria-label", "Change category");
+    allCategories.forEach(cat => {
+      const opt = document.createElement("option");
+      opt.value = cat.id;
+      opt.textContent = cat.name;
+      if (cat.id === task.category_id) opt.selected = true;
+      catSelect.appendChild(opt);
+    });
+    catSelect.addEventListener("change", () => changeTaskCategory(task.id, catSelect.value));
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.className = "btn-toggle";
+    toggleBtn.textContent = task.completed ? "Undo" : "Complete";
+    toggleBtn.addEventListener("click", () => toggleTask(task.id, !task.completed));
+
+    const editBtn = document.createElement("button");
+    editBtn.className = "btn-edit";
+    editBtn.textContent = "Edit";
+    editBtn.addEventListener("click", () => editTask(task.id, task.title, task.description || ""));
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.className = "btn-delete";
+    deleteBtn.textContent = "Delete";
+    deleteBtn.addEventListener("click", () => deleteTask(task.id));
+
+    actionsDiv.appendChild(catSelect);
+    actionsDiv.appendChild(toggleBtn);
+    actionsDiv.appendChild(editBtn);
+    actionsDiv.appendChild(deleteBtn);
+
+    li.appendChild(infoDiv);
+    li.appendChild(actionsDiv);
     taskList.appendChild(li);
   });
 }
@@ -213,15 +248,5 @@ async function deleteTask(id) {
 
 document.getElementById("filterCategory").addEventListener("change", loadTasks);
 document.getElementById("filterStatus").addEventListener("change", loadTasks);
-
-function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str;
-  return div.innerHTML;
-}
-
-function escapeAttr(str) {
-  return str.replace(/'/g, "\\'").replace(/"/g, """);
-}
 
 init();
