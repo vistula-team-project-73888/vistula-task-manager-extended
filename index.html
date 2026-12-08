@@ -1,61 +1,249 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vistula Task Manager Extended</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vistula Task Manager</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>Task Manager Extended</h1>
-        <p class="subtitle">Relational Task & Category Management (Student ID: 73888)</p>
-      </div>
-      <a href="statistics.html" class="nav-btn">View Statistics →</a>
-    </header>
+<div class="container">
+  <header class="card">
+    <h1>Task Manager</h1>
+    <a class="nav-btn" href="statistics.html">View Statistics →</a>
+  </header>
 
-    <section class="card">
-      <h2>Add New Category</h2>
-      <form id="categoryForm" class="inline-form">
-        <input type="text" id="categoryName" placeholder="e.g., Fitness, Exams..." required />
-        <button type="submit">Add Category</button>
-      </form>
-      <div id="categoryList" class="category-pills"></div>
-    </section>
+  <section class="card">
+    <h2>Categories</h2>
+    <form id="category-form" class="inline-form">
+      <input type="text" id="category-name" placeholder="New category name" required>
+      <button type="submit">Add Category</button>
+    </form>
+    <div id="category-pills" class="category-pills"></div>
+  </section>
 
-    <section class="card">
-      <h2>Create New Task</h2>
-      <form id="taskForm" class="stack-form">
-        <input type="text" id="taskTitle" placeholder="Task title (required)" required />
-        <input type="text" id="taskDescription" placeholder="Description (optional)" />
-        <select id="taskCategory" required>
-          <option value="">-- Select Category --</option>
+  <section class="card">
+    <h2>Add Task</h2>
+    <form id="task-form" class="stack-form">
+      <input type="text" id="task-title" placeholder="Task title" required>
+      <textarea id="task-desc" placeholder="Description (optional)" rows="2"></textarea>
+      <select id="task-category"></select>
+      <button type="submit">Add Task</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="filter-bar">
+      <h2>Tasks</h2>
+      <div class="filters">
+        <select id="filter-category"></select>
+        <select id="filter-status">
+          <option value="all">All statuses</option>
+          <option value="open">Incomplete</option>
+          <option value="done">Completed</option>
         </select>
-        <button type="submit">Add Task</button>
-      </form>
-    </section>
-
-    <section class="card">
-      <div class="filter-bar">
-        <h2>Tasks</h2>
-        <div class="filters">
-          <select id="filterCategory">
-            <option value="all">All Categories</option>
-          </select>
-          <select id="filterStatus">
-            <option value="all">All Statuses</option>
-            <option value="false">Incomplete</option>
-            <option value="true">Completed</option>
-          </select>
-        </div>
       </div>
+    </div>
+    <div id="message" role="status"></div>
+    <div id="task-list" class="task-list"></div>
+  </section>
+</div>
 
-      <ul id="taskList" class="task-list"></ul>
-    </section>
-  </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js"></script>
+<script>
+  const SUPABASE_URL = "https://ijmfcayjqyfmzkulvnvq.supabase.co";
+  // Publishable key (safe for the browser). If it ever fails, swap in the legacy anon JWT.
+  const SUPABASE_KEY = "sb_publishable_pOkfxO7H9iTJsbNTtTWtSw_ZOywFyoa";
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let categories = [];
+  let tasks = [];
+  let editingId = null;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[c]));
+
+  function showMessage(text, isError = true) {
+    const el = $("message");
+    el.textContent = text || "";
+    el.style.color = isError ? "#c0392b" : "inherit";
+  }
+
+  async function loadAll() {
+    const [c, t] = await Promise.all([
+      db.from("categories").select("*").order("name"),
+      db.from("tasks").select("*").order("id", { ascending: false }),
+    ]);
+    if (c.error || t.error) {
+      showMessage("Failed to load data: " + (c.error || t.error).message);
+      return;
+    }
+    showMessage("");
+    categories = c.data;
+    tasks = t.data;
+    render();
+  }
+
+  function categoryOptions(selected, firstLabel) {
+    return `<option value="">${esc(firstLabel)}</option>` +
+      categories.map((c) =>
+        `<option value="${c.id}" ${String(selected) === String(c.id) ? "selected" : ""}>${esc(c.name)}</option>`
+      ).join("");
+  }
+
+  function render() {
+    // Categories pills
+    $("category-pills").innerHTML = categories.length
+      ? categories.map((c) => `<span class="pill">${esc(c.name)}</span>`).join("")
+      : "<em>No categories yet.</em>";
+
+    // Add-task select
+    const addSel = $("task-category");
+    const addVal = addSel.value;
+    addSel.innerHTML = categoryOptions(addVal, "No category");
+
+    // Filter select
+    const fSel = $("filter-category");
+    const fVal = fSel.value || "all";
+    fSel.innerHTML = `<option value="all">All categories</option>` +
+      `<option value="none">Uncategorized</option>` +
+      categories.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+    fSel.value = [...fSel.options].some((o) => o.value === fVal) ? fVal : "all";
+
+    renderTasks();
+  }
+
+  function renderTasks() {
+    const fc = $("filter-category").value;
+    const fs = $("filter-status").value;
+    const nameOf = (id) => categories.find((c) => c.id === id)?.name;
+
+    const visible = tasks.filter((t) => {
+      if (fc === "none" && t.category_id !== null) return false;
+      if (fc !== "all" && fc !== "none" && String(t.category_id) !== fc) return false;
+      if (fs === "open" && t.completed) return false;
+      if (fs === "done" && !t.completed) return false;
+      return true;
+    });
+
+    if (!visible.length) {
+      $("task-list").innerHTML = "<p><em>No tasks match.</em></p>";
+      return;
+    }
+
+    $("task-list").innerHTML = visible.map((t) => {
+      if (t.id === editingId) {
+        return `
+        <div class="task-item" data-id="${t.id}">
+          <form class="stack-form" data-action="save" data-id="${t.id}">
+            <input type="text" name="title" value="${esc(t.title)}" required>
+            <textarea name="description" rows="2">${esc(t.description)}</textarea>
+            <select name="category_id">${categoryOptions(t.category_id, "No category")}</select>
+            <div class="task-actions">
+              <button type="submit" class="btn-edit">Save</button>
+              <button type="button" class="btn-delete" data-action="cancel">Cancel</button>
+            </div>
+          </form>
+        </div>`;
+      }
+      const cat = nameOf(t.category_id);
+      return `
+      <div class="task-item ${t.completed ? "completed" : ""}" data-id="${t.id}">
+        <div class="task-info">
+          <div class="task-header">
+            <span class="task-title">${esc(t.title)}</span>
+            <span class="badge">${esc(cat || "Uncategorized")}</span>
+          </div>
+          ${t.description ? `<p class="task-desc">${esc(t.description)}</p>` : ""}
+        </div>
+        <div class="task-actions">
+          <select data-action="reassign" data-id="${t.id}" title="Change category">
+            ${categoryOptions(t.category_id, "No category")}
+          </select>
+          <button class="btn-toggle" data-action="toggle" data-id="${t.id}">
+            ${t.completed ? "Undo" : "Complete"}
+          </button>
+          <button class="btn-edit" data-action="edit" data-id="${t.id}">Edit</button>
+          <button class="btn-delete" data-action="delete" data-id="${t.id}">Delete</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  // ---- Mutations ----
+  async function run(promise, okMsg) {
+    const { error } = await promise;
+    if (error) { showMessage(error.message); return false; }
+    if (okMsg) showMessage(okMsg, false);
+    await loadAll();
+    return true;
+  }
+
+  $("category-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("category-name").value.trim();
+    if (!name) return;
+    if (await run(db.from("categories").insert({ name }))) $("category-name").value = "";
+  });
+
+  $("task-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const title = $("task-title").value.trim();
+    if (!title) return;
+    const category_id = $("task-category").value || null;
+    const ok = await run(db.from("tasks").insert({
+      title,
+      description: $("task-desc").value.trim() || null,
+      category_id: category_id ? Number(category_id) : null,
+      completed: false,
+    }));
+    if (ok) e.target.reset();
+  });
+
+  $("task-list").addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn || btn.tagName === "SELECT" || btn.tagName === "FORM") return;
+    const id = Number(btn.dataset.id);
+    const task = tasks.find((t) => t.id === id);
+    switch (btn.dataset.action) {
+      case "toggle":
+        await run(db.from("tasks").update({ completed: !task.completed }).eq("id", id));
+        break;
+      case "edit": editingId = id; renderTasks(); break;
+      case "cancel": editingId = null; renderTasks(); break;
+      case "delete":
+        if (confirm(`Delete "${task.title}"?`)) await run(db.from("tasks").delete().eq("id", id));
+        break;
+    }
+  });
+
+  $("task-list").addEventListener("change", async (e) => {
+    if (e.target.dataset.action !== "reassign") return;
+    const v = e.target.value;
+    await run(db.from("tasks").update({ category_id: v ? Number(v) : null }).eq("id", Number(e.target.dataset.id)));
+  });
+
+  $("task-list").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    if (form.dataset.action !== "save") return;
+    const f = new FormData(form);
+    const title = String(f.get("title")).trim();
+    if (!title) return;
+    const cid = f.get("category_id");
+    const ok = await run(db.from("tasks").update({
+      title,
+      description: String(f.get("description")).trim() || null,
+      category_id: cid ? Number(cid) : null,
+    }).eq("id", Number(form.dataset.id)));
+    if (ok) editingId = null, renderTasks();
+  });
+
+  $("filter-category").addEventListener("change", renderTasks);
+  $("filter-status").addEventListener("change", renderTasks);
+
+  loadAll();
+</script>
 </body>
 </html>
