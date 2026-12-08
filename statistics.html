@@ -45,7 +45,7 @@
 <script>
   const db = supabase.createClient(
     "https://ijmfcayjqyfmzkulvnvq.supabase.co",
-    "sb_publishable_pOkfxO7H9iTJsbNTtTWtSw_ZOywFyoa"
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqbWZjYXlqcXlmbXprdWx2bnZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NDY1ODcsImV4cCI6MjExMjMyMjU4N30.ghQ7jSu10D4qOpLICx8T0nMwWIUvFR3IuAb7GPkOGGw"
   );
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[c]));
