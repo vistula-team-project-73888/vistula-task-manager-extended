@@ -52,7 +52,8 @@
 
 <script>
   const SUPABASE_URL = "https://ijmfcayjqyfmzkulvnvq.supabase.co";
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqbWZjYXlqcXlmbXprdWx2bnZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NDY1ODcsImV4cCI6MjExMjMyMjU4N30.ghQ7jSu10D4qOpLICx8T0nMwWIUvFR3IuAb7GPkOGGw";  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqbWZjYXlqcXlmbXprdWx2bnZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NDY1ODcsImV4cCI6MjExMjMyMjU4N30.ghQ7jSu10D4qOpLICx8T0nMwWIUvFR3IuAb7GPkOGGw";
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   let categories = [];
   let tasks = [];
@@ -91,17 +92,14 @@ const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
   }
 
   function render() {
-    // Categories pills
     $("category-pills").innerHTML = categories.length
       ? categories.map((c) => `<span class="pill">${esc(c.name)}</span>`).join("")
       : "<em>No categories yet.</em>";
 
-    // Add-task select
     const addSel = $("task-category");
     const addVal = addSel.value;
     addSel.innerHTML = categoryOptions(addVal, "No category");
 
-    // Filter select
     const fSel = $("filter-category");
     const fVal = fSel.value || "all";
     fSel.innerHTML = `<option value="all">All categories</option>` +
@@ -169,7 +167,6 @@ const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
     }).join("");
   }
 
-  // ---- Mutations ----
   async function run(promise, okMsg) {
     const { error } = await promise;
     if (error) { showMessage(error.message); return false; }
