@@ -5,7 +5,6 @@ let allCategories = [];
 function getHeaders(preferReturn = false) {
   const headers = {
     "apikey": SUPABASE_KEY,
-    "Authorization": `Bearer ${SUPABASE_KEY}`,
     "Content-Type": "application/json"
   };
   if (preferReturn) {
