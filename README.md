@@ -15,8 +15,8 @@ A relational Task and Category Manager application built with HTML, CSS, JavaScr
 
 ## Part B: Team Collaboration
 
-* Incoming PR (Merged from partner): [71571](https://github.com/vistula-team-project-73888/vistula-task-manager-extended/pulls)
-* Outgoing PR (Merged into partner's repo): [73888](https://github.com/vistula-team-project-71571/vistula-task-manager-extended/pulls)
+* Incoming PR (Merged from partner): [#1](https://github.com/vistula-team-project-73888/vistula-task-manager-extended/pull/1)
+* Outgoing PR (Merged into partner's repo): [#2](https://github.com/vistula-team-project-71571/vistula-task-manager-extended/pull/2)
 
 
 
